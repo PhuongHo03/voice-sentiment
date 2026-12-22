@@ -59,6 +59,14 @@ class SqlAlchemyAnalysisRepository:
         self.session.refresh(job)
         return job
 
+    def mark_failed(self, job_id: str, message: str) -> None:
+        job = self.get_job(job_id)
+        if job:
+            job.status = "failed"
+            job.error_message = message
+            job.failed_at = datetime.now(timezone.utc)
+            self.session.commit()
+
     def list_jobs(self, limit: int = 20, offset: int = 0, owner_id: str | None = None) -> list[tuple[AnalysisJobModel, AnalysisResultModel | None]]:
         # Perform a left outer join to get jobs with their results
         query = (

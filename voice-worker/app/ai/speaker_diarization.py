@@ -66,9 +66,11 @@ ANCHOR_MIN_DURATION_SEC = 1.2
 NUM_SPEAKERS = 2
 KMEANS_MAX_ITER = 100
 KMEANS_SEED = 42
+KMEANS_RESTARTS = 10
 
-# Single-speaker detection: if the two final centroids are this similar, treat as one speaker
-SINGLE_SPEAKER_COSINE_THRESHOLD = 0.88
+# Single-speaker detection: if the two final centroids are this similar, treat as one speaker.
+# 0.70 gave the lowest diarization error on 40 development calls built from VIVOS (0.70, 0.80, 0.88, 0.95, off).
+SINGLE_SPEAKER_COSINE_THRESHOLD = 0.70
 
 
 class SpeakerDiarizationClient:
@@ -192,11 +194,10 @@ class SpeakerDiarizationClient:
         duration_sec: float,
     ) -> np.ndarray:
         """
-        For segments shorter than CONTEXT_PAD_THRESHOLD_SEC, symmetrically pad
-        with surrounding audio up to CONTEXT_PAD_MAX_SEC (0.5s) on each side,
-        but NEVER cross into adjacent segments of other turns to avoid voice contamination.
-        If still shorter than 1.2s after gap-aware padding, pad the remaining difference
-        symmetrically with silence (zeros) so WeSpeaker receives enough frames.
+        For segments shorter than CONTEXT_PAD_THRESHOLD_SEC, pad with surrounding audio
+        up to CONTEXT_PAD_MAX_SEC on each side, but never past the end of the previous
+        segment or the start of the next one: those may be the other speaker, and their
+        voice would pull this embedding towards the wrong cluster.
         """
         total_samples = len(wav_float32)
 
@@ -205,8 +206,10 @@ class SpeakerDiarizationClient:
             return wav_float32[start_sample:end_sample]
 
         pad_samples = int(CONTEXT_PAD_MAX_SEC * SAMPLE_RATE)
-        padded_start = max(0, start_sample - pad_samples)
-        padded_end = min(total_samples, end_sample + pad_samples)
+        previous_end = max((int(s["end_seconds"] * SAMPLE_RATE) for s in segments[:idx]), default=0)
+        next_start = min((int(s["start_seconds"] * SAMPLE_RATE) for s in segments[idx + 1:]), default=total_samples)
+        padded_start = max(0, min(start_sample, max(previous_end, start_sample - pad_samples)))
+        padded_end = min(total_samples, max(end_sample, min(next_start, end_sample + pad_samples)))
         return wav_float32[padded_start:padded_end]
 
     # ─────────────────────────────────────────────
@@ -290,9 +293,25 @@ class SpeakerDiarizationClient:
             return np.zeros(n, dtype=int)
 
         anchor_embeddings = embeddings[anchor_mask] if anchor_mask.any() else embeddings
-        n_anchors = len(anchor_embeddings)
 
-        rng = np.random.RandomState(KMEANS_SEED)
+        # A single random start often settles on a poor split when one voice dominates the call,
+        # so run several and keep the tightest clustering.
+        best_centers, best_fit = None, -np.inf
+        for seed in range(KMEANS_RESTARTS):
+            centers = SpeakerDiarizationClient._run_kmeans(
+                anchor_embeddings, k, np.random.RandomState(KMEANS_SEED + seed)
+            )
+            fit = float((anchor_embeddings @ centers.T).max(axis=1).sum())
+            if fit > best_fit + 1e-9:
+                best_centers, best_fit = centers, fit
+
+        # Final assignment: ALL segments → nearest centroid (cosine similarity)
+        return np.argmax(embeddings @ best_centers.T, axis=1)
+
+    @staticmethod
+    def _run_kmeans(anchor_embeddings: np.ndarray, k: int, rng: np.random.RandomState) -> np.ndarray:
+        """One spherical k-means run from a k-means++ start. Returns the (k, D) centroids."""
+        n_anchors = len(anchor_embeddings)
 
         # K-Means++ initialization on anchor embeddings for better convergence
         centers = [anchor_embeddings[rng.randint(n_anchors)].copy()]
@@ -336,10 +355,7 @@ class SpeakerDiarizationClient:
                         centers[j] = new_center / norm
                     # If norm is too small, keep the previous center
 
-        # Final assignment: ALL segments → nearest centroid (cosine similarity)
-        all_sims = embeddings @ centers.T  # (N, k)
-        labels = np.argmax(all_sims, axis=1)
-        return labels
+        return centers
 
     # ─────────────────────────────────────────────
     # Single Speaker Detection

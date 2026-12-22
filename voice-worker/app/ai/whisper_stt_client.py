@@ -1,7 +1,6 @@
 import io
 import logging
 import re
-import struct
 import subprocess
 
 import numpy as np
@@ -15,18 +14,24 @@ logger = logging.getLogger(__name__)
 
 class WhisperSpeechToTextClient:
     def __init__(self):
-        # We use the 'small' model which offers the perfect balance of Vietnamese ASR accuracy and CPU speed.
-        # Run on CPU with int8 quantization for minimal system RAM footprint and fast performance.
-        self.model_size = "small"
+        # The default is CPU with int8 quantization, which keeps the memory footprint small.
+        self.model_size = settings.whisper_model
         self._model = None
         self._diarizer = SpeakerDiarizationClient()
 
     @property
     def model(self) -> WhisperModel:
         if self._model is None:
-            logger.info(f"Initializing faster-whisper model '{self.model_size}' on CPU (int8)...")
+            logger.info(
+                f"Initializing faster-whisper model '{self.model_size}' "
+                f"on {settings.whisper_device} ({settings.whisper_compute_type})..."
+            )
             try:
-                self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
+                self._model = WhisperModel(
+                    self.model_size,
+                    device=settings.whisper_device,
+                    compute_type=settings.whisper_compute_type,
+                )
                 logger.info("faster-whisper model loaded successfully!")
             except Exception as e:
                 logger.error(f"Failed to load faster-whisper model: {str(e)}")
@@ -82,12 +87,11 @@ class WhisperSpeechToTextClient:
         Parse a 16-bit PCM WAV byte-string (output of ffmpeg) into a float32 numpy array
         normalized to [-1.0, +1.0].  This avoids any extra runtime dependency.
         """
-        # Skip the 44-byte WAV header (standard PCM RIFF header)
-        pcm_data = wav_bytes[44:]
-        n_samples = len(pcm_data) // 2  # 16-bit = 2 bytes per sample
-        samples = struct.unpack(f"<{n_samples}h", pcm_data[:n_samples * 2])
-        arr = np.array(samples, dtype=np.float32) / 32768.0
-        return arr
+        # FFmpeg puts a tag block before the samples, so the header is longer than the standard 44 bytes.
+        data_chunk = wav_bytes.find(b"data", 12)
+        start = data_chunk + 8 if data_chunk >= 0 else 44
+        n_samples = (len(wav_bytes) - start) // 2  # 16-bit = 2 bytes per sample
+        return np.frombuffer(wav_bytes, dtype="<i2", count=n_samples, offset=start).astype(np.float32) / 32768.0
 
     def transcribe(self, audio: bytes) -> list[dict]:
         """
@@ -95,7 +99,7 @@ class WhisperSpeechToTextClient:
         speaker diarization (WeSpeaker ResNet34) to assign 'Speaker 0'/'Speaker 1' labels
         to each segment based on voice embeddings — not naive alternating.
         """
-        logger.info("Starting local faster-whisper transcription on CPU...")
+        logger.info(f"Starting local faster-whisper transcription on {settings.whisper_device}...")
         try:
             # 1. Normalize audio to standard WAV format (16kHz, mono, 16-bit PCM)
             normalized_wav = self.normalize_to_wav(audio)

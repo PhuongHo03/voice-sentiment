@@ -1,6 +1,7 @@
 from datetime import timedelta
 from typing import Any
 import logging
+import re
 
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -9,6 +10,7 @@ from minio import Minio
 from app.configs.config import settings
 from app.configs.storage import MinioAudioStorage
 from app.repositories.analysis_repository import SqlAlchemyAnalysisRepository
+from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
 
 logger = logging.getLogger(__name__)
@@ -79,6 +81,10 @@ class FileService:
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token subject")
 
+        user = UserRepository(self.repository.session).get_by_id(user_id) if self.repository else None
+        if not user or not user.is_active:
+            raise HTTPException(status_code=401, detail="This account can no longer access files")
+
         self._require_owner_prefix(object_key, user_id, "access this file")
         client = self._get_minio_client()
 
@@ -98,33 +104,12 @@ class FileService:
         offset = 0
         length = file_size
 
-        range_header = request.headers.get("Range")
-        if range_header:
-            try:
-                range_header = range_header.strip()
-                if range_header.startswith("bytes="):
-                    range_val = range_header.split("=")[1]
-                    ranges = range_val.split("-")
-                    start_byte = int(ranges[0]) if ranges[0] else 0
-                    end_byte = int(ranges[1]) if len(ranges) > 1 and ranges[1] else file_size - 1
-
-                    if start_byte >= file_size:
-                        raise HTTPException(
-                            status_code=416,
-                            detail=f"Requested range not satisfiable: {start_byte} >= {file_size}",
-                        )
-
-                    if end_byte >= file_size:
-                        end_byte = file_size - 1
-
-                    offset = start_byte
-                    length = end_byte - start_byte + 1
-                    status_code = 206
-                    headers["Content-Range"] = f"bytes {start_byte}-{end_byte}/{file_size}"
-            except (ValueError, IndexError):
-                status_code = 200
-                offset = 0
-                length = file_size
+        requested = self._requested_range(request.headers.get("Range"), file_size)
+        if requested:
+            offset, end_byte = requested
+            length = end_byte - offset + 1
+            status_code = 206
+            headers["Content-Range"] = f"bytes {offset}-{end_byte}/{file_size}"
 
         headers["Content-Length"] = str(length)
 
@@ -184,6 +169,26 @@ class FileService:
         expected_prefix = f"uploads/{owner_id}/"
         if not object_key.startswith(expected_prefix):
             raise HTTPException(status_code=403, detail=f"You do not have permission to {action}")
+
+    def _requested_range(self, header: str | None, file_size: int) -> tuple[int, int] | None:
+        """First and last byte asked for by a single-range header (RFC 9110, 14.1.2), or None to send the whole file."""
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", (header or "").strip())
+        if not match or match.groups() == ("", ""):
+            return None
+        first, last = match.groups()
+        if not first:  # "bytes=-500" asks for the last 500 bytes
+            start, end = max(0, file_size - int(last)), file_size - 1
+        else:
+            start, end = int(first), min(int(last), file_size - 1) if last else file_size - 1
+            if last and int(last) < start:
+                return None
+        if start >= file_size:
+            raise HTTPException(
+                status_code=416,
+                detail="Requested range not satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"},
+            )
+        return start, end
 
     def _media_type(self, object_key: str) -> str:
         if object_key.endswith(".mp3"):
