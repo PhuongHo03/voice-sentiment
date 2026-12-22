@@ -60,6 +60,9 @@ jobs:
           cache: 'pip'
           cache-dependency-path: 'voice-worker/requirements.txt'
 
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
