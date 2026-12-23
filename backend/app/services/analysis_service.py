@@ -31,14 +31,14 @@ class AnalysisService:
     def submit_audio(self, filename: str, content: bytes, content_type: str, owner_id: str | None = None) -> dict:
         object_key = self._storage().save(filename, content, content_type, owner_id=owner_id)
         job = self.repository.create_audio_job(object_key, name=filename, owner_id=owner_id)
-        self.publisher.publish({"job_id": str(job.id), "input_type": "audio", "audio_object_key": object_key, "owner_id": owner_id}, owner_id=owner_id)
+        self._publish_new_job(job, {"job_id": str(job.id), "input_type": "audio", "audio_object_key": object_key, "owner_id": owner_id}, owner_id)
         self._cache_pending(str(job.id), owner_id=owner_id)
         return {"job_id": str(job.id), "status": job.status}
 
     def submit_text(self, text: str, owner_id: str | None = None) -> dict:
         name = text[:60] + "..." if len(text) > 60 else text
         job = self.repository.create_text_job(text, name=name, owner_id=owner_id)
-        self.publisher.publish({"job_id": str(job.id), "input_type": "text", "text": text, "owner_id": owner_id}, owner_id=owner_id)
+        self._publish_new_job(job, {"job_id": str(job.id), "input_type": "text", "text": text, "owner_id": owner_id}, owner_id)
         self._cache_pending(str(job.id), owner_id=owner_id)
         return {"job_id": str(job.id), "status": job.status}
 
@@ -48,10 +48,7 @@ class AnalysisService:
             raise HTTPException(status_code=403, detail="You do not have permission to use this file")
 
         job = self.repository.create_audio_job(object_key, name=name or object_key.split("/")[-1], owner_id=owner_id)
-        self.publisher.publish(
-            {"job_id": str(job.id), "input_type": "audio", "audio_object_key": object_key, "owner_id": owner_id},
-            owner_id=owner_id,
-        )
+        self._publish_new_job(job, {"job_id": str(job.id), "input_type": "audio", "audio_object_key": object_key, "owner_id": owner_id}, owner_id)
         self._cache_pending(str(job.id), owner_id=owner_id)
         return {"job_id": str(job.id), "status": job.status}
 
@@ -161,6 +158,15 @@ class AnalysisService:
             raise HTTPException(status_code=403, detail="You do not have permission to access this session")
         return job
 
+    def _publish_new_job(self, job, message: dict, owner_id: str | None) -> None:
+        """Queues a job that is already saved. A job the queue refused is marked failed, so its owner can retry it."""
+        try:
+            self.publisher.publish(message, owner_id=owner_id)
+        except Exception as exc:
+            logger.error(f"Failed to queue job {job.id}: {exc}")
+            self.repository.mark_failed(str(job.id), "Chưa gửi được vào hàng đợi. Vui lòng bấm thử lại.")
+            raise HTTPException(status_code=503, detail="The analysis queue is unavailable. Please retry this session.") from exc
+
     def _cache_pending(self, job_id: str, owner_id: str | None = None) -> None:
         try:
             self._cache().set_status(job_id, {"job_id": job_id, "status": "pending"}, owner_id=owner_id)
@@ -172,7 +178,7 @@ class AnalysisService:
         retried = self.repository.reset_job_for_retry(str(job.id))
         if retried is None:
             raise HTTPException(status_code=404, detail="Analysis job not found")
-        self.publisher.publish(payload, owner_id=retried.owner_id)
+        self._publish_new_job(retried, payload, retried.owner_id)
         self._cache_pending(str(retried.id), owner_id=retried.owner_id)
         if retried.owner_id:
             try:

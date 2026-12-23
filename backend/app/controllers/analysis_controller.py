@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from app.configs.cache import RedisJobCache
@@ -65,8 +65,8 @@ def analyze_audio_from_key(
 
 @router.get("", response_model=SessionListResponse)
 def list_sessions(
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
     current_user: UserModel = Depends(get_current_user),
 ) -> dict:

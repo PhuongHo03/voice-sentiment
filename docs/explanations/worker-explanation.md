@@ -49,7 +49,7 @@
 * **API Đầu Vào**: Cung cấp API `POST /api/transcribe` nhận tệp âm thanh dạng multipart form-data.
 * **Quy trình xử lý âm thanh**:
   1. **Chuẩn hóa Âm thanh (FFmpeg Normalization)**: Tệp ghi âm (như WebM Opus từ mic trình duyệt hoặc file MP3) sẽ được tự động chuyển đổi thông qua RAM pipe (không lưu xuống đĩa) thành định dạng chuẩn **Linear PCM, 1 Mono channel, 16kHz, 16-bit WAV** bằng công cụ FFmpeg subprocess.
-  2. **Giải mã Chuyển văn bản (Whisper STT)**: Sử dụng mô hình `small` của `faster-whisper` tối ưu hóa chạy trực tiếp trên CPU với kiểu lượng tử hóa `int8` để giảm thiểu dung lượng RAM chiếm dụng.
+  2. **Giải mã Chuyển văn bản (Whisper STT)**: Sử dụng mô hình `large-v3-turbo` của `faster-whisper`, mặc định chạy trên CPU với kiểu lượng tử hóa `int8`. Đổi mô hình bằng `WHISPER_MODEL`, chuyển sang GPU bằng `WHISPER_DEVICE=cuda` và `WHISPER_COMPUTE_TYPE=int8_float16`.
   3. **Phân tách Người nói (WeSpeaker ONNX Diarization)**: 
      - Dịch vụ tự động tải mô hình WeSpeaker ResNet34 ONNX (~7 MB) trực tiếp từ Hugging Face CDN ở lần chạy đầu tiên.
      - Với mỗi phân đoạn câu thoại do Whisper giải mã, dịch vụ trích xuất 80-dim log-Mel filterbank và chạy inference ONNX Runtime để tính toán **vector nhúng đặc trưng giọng nói (256-dim speaker embedding)**.

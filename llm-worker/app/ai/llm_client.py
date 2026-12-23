@@ -425,8 +425,8 @@ class LlmTextAnalyticsClient:
             "summary": data.get("summary", ["Không có tóm tắt cuộc gọi."]),
             "sentiment": data.get("sentiment", "neutral"),
             "sentiment_reason": data.get("sentiment_reason", "Không có lý do sắc thái cụ thể."),
-            "confidence": float(data.get("confidence", 0.8)),
-            "agent_score": int(data.get("agent_score", 80)) if data.get("agent_score") is not None else 80,
+            "confidence": self._float(data.get("confidence"), 0.0, 0.0, 1.0),
+            "agent_score": self._score(data.get("agent_score")),
             "agent_advice": data.get("agent_advice", ["Nên duy trì phong cách hỗ trợ khách hàng lịch sự."]),
             "transcript": corrected_transcript,
         }
@@ -584,19 +584,16 @@ class LlmTextAnalyticsClient:
             f"Hội thoại:\n{analysis_text}"
         )
 
-        try:
-            data = self._call_llm_json(base_url, analysis_prompt)
-        except Exception as e:
-            logger.error(f"Legacy sentiment analysis LLM call failed: {e}")
-            data = {}
+        # A failed call must fail the job, so it can be retried: a stored result would be read as a real score.
+        data = self._call_llm_json(base_url, analysis_prompt)
 
         return {
             "summary": self._string_list(data.get("summary"), ["Không có tóm tắt cuộc gọi."], limit=5),
             "detailed_summary": None,
             "sentiment": self._sentiment(data.get("sentiment")),
             "sentiment_reason": self._text(data.get("sentiment_reason"), "Không có lý do sắc thái cụ thể.", 1000),
-            "confidence": self._float(data.get("confidence"), 0.8, 0.0, 1.0),
-            "agent_score": self._int(data.get("agent_score"), 80, 0, 100),
+            "confidence": self._float(data.get("confidence"), 0.0, 0.0, 1.0),
+            "agent_score": self._score(data.get("agent_score")),
             "agent_score_breakdown": None,
             "quality_notes": [],
             "agent_advice": self._string_list(data.get("agent_advice"), ["Nên duy trì phong cách hỗ trợ khách hàng lịch sự."], limit=4),
@@ -785,12 +782,11 @@ class LlmTextAnalyticsClient:
         chunks = []
         start = 0
         step = max(1, max_turns - overlap)
-        while start < len(transcript):
-            chunk = transcript[start:start + max_turns]
-            if chunk:
-                chunks.append(chunk)
+        while True:
+            chunks.append(transcript[start:start + max_turns])
+            if start + max_turns >= len(transcript):
+                return chunks
             start += step
-        return chunks
 
     def _analysis_excerpt(self, transcript: list[dict], max_turns: int = 90) -> list[dict]:
         if len(transcript) <= max_turns:
@@ -979,8 +975,10 @@ class LlmTextAnalyticsClient:
             computed_score = 50 if sentiment == "negative" else 80
             breakdown = self._default_score_breakdown(computed_score, "Không có đủ lượt nói của Nhân viên nên dùng điểm mặc định theo sắc thái cuộc gọi.")
         elif computed_score <= 0:
-            computed_score = self._int(data.get("agent_score"), 80, 0, 100)
-            breakdown = self._default_score_breakdown(computed_score, "LLM không trả rubric hợp lệ nên hệ thống phân bổ điểm mặc định.")
+            computed_score = self._score(data.get("agent_score"))
+            breakdown = None if computed_score is None else self._default_score_breakdown(
+                computed_score, "LLM không trả rubric hợp lệ nên hệ thống chia đều điểm tổng của LLM."
+            )
 
         quality_notes = self._clean_text_list(
             self._string_list(data.get("quality_notes"), [], limit=8, max_len=260),
@@ -1001,8 +999,8 @@ class LlmTextAnalyticsClient:
         return {
             "sentiment": sentiment,
             "sentiment_reason": self._text(data.get("sentiment_reason"), "Không có lý do sắc thái cụ thể.", 1000),
-            "confidence": self._float(data.get("confidence"), 0.8, 0.0, 1.0),
-            "agent_score": self._int(computed_score, 80, 0, 100),
+            "confidence": self._float(data.get("confidence"), 0.0, 0.0, 1.0),
+            "agent_score": computed_score,
             "agent_score_breakdown": breakdown,
             "quality_notes": quality_notes,
             "agent_advice": agent_advice,
@@ -1189,8 +1187,9 @@ class LlmTextAnalyticsClient:
         }
 
     def _valid_indexes(self, transcript: list[dict]) -> set[int]:
+        # A chunk of a long call keeps the indexes of the whole call, so they run past the chunk's own length.
         return {
-            self._int(turn.get("index"), fallback_idx, 0, max(len(transcript) - 1, 0))
+            self._int(turn.get("index"), fallback_idx, 0, 10_000_000)
             for fallback_idx, turn in enumerate(transcript)
         }
 
@@ -1247,6 +1246,13 @@ class LlmTextAnalyticsClient:
         except (TypeError, ValueError):
             parsed = default
         return max(min_value, min(max_value, parsed))
+
+    def _score(self, value) -> int | None:
+        """The model's own score, or None when it gave none: a made-up score would count in the averages."""
+        try:
+            return max(0, min(100, int(float(value))))
+        except (TypeError, ValueError):
+            return None
 
     def _float(self, value, default: float, min_value: float, max_value: float) -> float:
         try:
