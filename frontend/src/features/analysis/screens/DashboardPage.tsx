@@ -90,6 +90,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
 
   return (
     <div className="app-layout-shell">
+      <a className="skip-link" href="#noi-dung">Tới nội dung chính</a>
       {/* SIDEBAR FOR SESSION HISTORY */}
       <aside className={`session-sidebar ${!isSidebarOpen ? 'collapsed' : ''}`}>
         {isSidebarOpen ? (
@@ -114,24 +115,30 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
               </div>
 
               {/* Sidebar navigations to switch between views */}
-              <div className="sidebar-nav-actions" style={{ marginTop: '12px' }}>
-                <div 
+              <nav className="sidebar-nav-actions" aria-label="Chế độ xem" style={{ marginTop: '12px' }}>
+                <button
+                  type="button"
+                  aria-current={activeView === 'session' ? 'page' : undefined}
                   className={`sidebar-action-item ${activeView === 'session' ? 'active' : ''}`}
                   onClick={() => setActiveViewPersisted('session')}
                   title="Hệ thống Console"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5v14M22 8v8M7 8v8M2 10v4"/></svg>
                   <span>Phân tích cuộc gọi</span>
-                </div>
-                <div 
+                </button>
+                <button
+                  type="button"
+                  aria-current={activeView === 'dashboard' ? 'page' : undefined}
                   className={`sidebar-action-item ${activeView === 'dashboard' ? 'active' : ''}`}
                   onClick={() => setActiveViewPersisted('dashboard')}
                   title="Dashboard Thống kê"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
                   <span>Dashboard Thống kê</span>
-                </div>
-                <div 
+                </button>
+                <button
+                  type="button"
+                  aria-current={activeView === 'files' ? 'page' : undefined}
                   className={`sidebar-action-item ${activeView === 'files' ? 'active' : ''}`}
                   onClick={() => { setActiveViewPersisted('files'); loadUserFiles(); }}
                   title="File của tôi"
@@ -139,21 +146,22 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
                   <span>File của tôi</span>
                   {filesTotal > 0 && (
-                    <span style={{ marginLeft: 'auto', background: 'rgba(139,92,246,0.2)', color: 'var(--color-primary)', borderRadius: '99px', fontSize: '0.7rem', padding: '1px 6px', fontWeight: 700 }}>{filesTotal}</span>
+                    <span style={{ marginLeft: 'auto', background: 'rgba(139,92,246,0.2)', color: 'var(--color-primary-text)', borderRadius: '99px', fontSize: '0.7rem', padding: '1px 6px', fontWeight: 700 }}>{filesTotal}</span>
                   )}
-                </div>
+                </button>
                 {isAdmin && onGoToAdmin && (
-                  <div 
+                  <button
+                    type="button"
                     className="sidebar-action-item admin"
                     onClick={onGoToAdmin}
                     title="Hệ thống Quản trị Admin"
                     style={{ border: '1px solid rgba(139, 92, 246, 0.3)', background: 'rgba(139, 92, 246, 0.05)', marginTop: '4px' }}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-primary)' }}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>Admin Portal</span>
-                  </div>
+                    <span style={{ fontWeight: 'bold', color: 'var(--color-primary-text)' }}>Admin Portal</span>
+                  </button>
                 )}
-              </div>
+              </nav>
 
               <button className="new-session-button-wide" onClick={handleCreateNewSession} style={{ marginTop: '8px' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
@@ -171,6 +179,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                   type="text"
                   className="search-input"
                   placeholder="Tìm kiếm session..."
+                  aria-label="Tìm kiếm session"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -197,6 +206,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                           <input
                             type="text"
                             className="inline-edit-input"
+                            aria-label="Tên session"
                             value={editingName}
                             onChange={(e) => setEditingName(e.target.value)}
                             autoFocus
@@ -221,19 +231,24 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                       ) : (
                         <div
                           className={`session-card ${isActive ? 'active' : ''}`}
-                          onClick={() => {
-                            setActiveViewPersisted('session');
-                            setActiveSessionIdPersisted(s.job_id);
-                          }}
                         >
                           <div className="session-card-header">
                             <div className="session-card-title-section">
                               <span className="session-card-icon">
                                 {s.input_type === 'text' ? '📝' : '🎵'}
                               </span>
-                              <span className="session-card-title" title={s.name || 'Không tên'}>
+                              <button
+                                type="button"
+                                className="session-card-title session-card-open"
+                                title={s.name || 'Không tên'}
+                                aria-current={isActive ? 'true' : undefined}
+                                onClick={() => {
+                                  setActiveViewPersisted('session');
+                                  setActiveSessionIdPersisted(s.job_id);
+                                }}
+                              >
                                 {s.name || 'Không tên'}
-                              </span>
+                              </button>
                             </div>
                             <div className="session-card-actions">
                               <button
@@ -340,22 +355,28 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
             </button>
 
             {/* Icons navigation for collapsed sidebar */}
-            <div className="sidebar-nav-actions" style={{ width: '100%', alignItems: 'center' }}>
-              <div 
+            <nav className="sidebar-nav-actions" aria-label="Chế độ xem" style={{ width: '100%', alignItems: 'center' }}>
+              <button
+                type="button"
+                aria-current={activeView === 'session' ? 'page' : undefined}
                 className={`sidebar-action-item ${activeView === 'session' ? 'active' : ''}`}
                 onClick={() => setActiveViewPersisted('session')}
                 title="Phân tích cuộc gọi"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5v14M22 8v8M7 8v8M2 10v4"/></svg>
-              </div>
-              <div 
+              </button>
+              <button
+                type="button"
+                aria-current={activeView === 'dashboard' ? 'page' : undefined}
                 className={`sidebar-action-item ${activeView === 'dashboard' ? 'active' : ''}`}
                 onClick={() => setActiveViewPersisted('dashboard')}
                 title="Dashboard Thống kê"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-              </div>
-              <div 
+              </button>
+              <button
+                type="button"
+                aria-current={activeView === 'files' ? 'page' : undefined}
                 className={`sidebar-action-item ${activeView === 'files' ? 'active' : ''}`}
                 onClick={() => { setActiveViewPersisted('files'); loadUserFiles(); }}
                 title="File của tôi"
@@ -370,7 +391,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                     minWidth: '16px',
                     height: '16px',
                     padding: '0 4px',
-                    background: 'var(--color-primary)',
+                    background: 'var(--color-primary-strong)',
                     color: '#fff',
                     borderRadius: '99px',
                     fontSize: '0.62rem',
@@ -382,18 +403,19 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                     {filesTotal > 99 ? '99+' : filesTotal}
                   </span>
                 )}
-              </div>
+              </button>
               {isAdmin && onGoToAdmin && (
-                <div 
+                <button
+                  type="button"
                   className="sidebar-action-item admin"
                   onClick={onGoToAdmin}
                   title="Admin Portal"
                   style={{ border: '1px solid rgba(139, 92, 246, 0.3)', background: 'rgba(139, 92, 246, 0.05)', marginTop: '4px' }}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--color-primary)' }}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
+                </button>
               )}
-            </div>
+            </nav>
 
             <button
               className="new-session-button-slim"
@@ -415,8 +437,10 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
               {sessions.map(s => {
                 const isActive = activeSessionId === s.job_id && activeView === 'session';
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={s.job_id}
+                    aria-current={isActive ? 'true' : undefined}
                     className={`collapsed-session-circle ${isActive ? 'active' : ''}`}
                     onClick={() => {
                       setActiveViewPersisted('session');
@@ -431,7 +455,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                     {(s.status === 'pending' || s.status === 'processing') && (
                       <span className={`sentiment-dot-indicator ${s.status}`} />
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -464,7 +488,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
       </aside>
 
       {/* MAIN MAIN CONTENT PANEL */}
-      <div className="app-main-content">
+      <main className="app-main-content" id="noi-dung" tabIndex={-1}>
         <div className="scrollable-main-container">
           <div className="app-container-full">
             <header className="main-header">
@@ -508,7 +532,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                 </div>
 
                 {filesError && (
-                  <div className="error-panel" style={{ marginBottom: '16px' }}>{filesError}</div>
+                  <div className="error-panel" role="alert" style={{ marginBottom: '16px' }}>{filesError}</div>
                 )}
 
                 {filesLoading && userFiles.length === 0 ? (
@@ -588,7 +612,7 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
               </div>
             ) : activeSessionId === null ? (
               /* State A: New Session (2 columns side-by-side with equal height) */
-              <main className="dashboard new-session">
+              <div className="dashboard new-session">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', height: '100%' }}>
                   <AudioInputPanel
                     loading={loading}
@@ -613,10 +637,10 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                     </div>
                   </div>
                 </section>
-              </main>
+              </div>
             ) : (
               /* State B: Active Session (Single Centered Unified Column - Hides Input Panel & Centers All Results) */
-              <main className="active-session-dashboard">
+              <div className="active-session-dashboard">
                 <div className="active-session-centered-content">
                   {activeSessionDetail === null ? (
                     <div className="session-status-progress">
@@ -683,11 +707,11 @@ export function DashboardPage({ isAdmin = false, onGoToAdmin }: { isAdmin?: bool
                     />
                   ) : null}
                 </div>
-              </main>
+              </div>
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

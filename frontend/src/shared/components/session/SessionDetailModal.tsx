@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { SessionDetailPanel, type SessionDetailData } from './SessionDetailPanel';
 
 interface SessionDetailModalProps {
@@ -7,21 +8,17 @@ interface SessionDetailModalProps {
 }
 
 export function SessionDetailModal({ session, onClose }: SessionDetailModalProps) {
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true, onClose);
 
   return (
     <div className="session-detail-modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="session-detail-modal"
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-labelledby="session-detail-modal-title"
         onClick={(event) => event.stopPropagation()}
       >

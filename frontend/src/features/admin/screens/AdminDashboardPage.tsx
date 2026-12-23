@@ -56,6 +56,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBackTo
 
   return (
     <div className="admin-layout">
+      <a className="skip-link" href="#noi-dung">Tới nội dung chính</a>
       {/* Toast Notification */}
       <AdminToast toastMessage={toastMessage} />
 

@@ -50,8 +50,8 @@ function getAgentScoreLabel(score: number): string {
 
 function getAgentScoreColor(score: number): string {
   if (score >= 80) return '#10b981';
-  if (score >= 50) return '#3b82f6';
-  return '#ef4444';
+  if (score >= 50) return '#60a5fa';
+  return '#fb7185';
 }
 
 function getInputTypeLabel(inputType?: string | null): string {
@@ -201,7 +201,7 @@ export function SessionDetailPanel({
       </div>
 
       {(error || session.errorMessage) && (
-        <div className="error-panel session-detail-error">{error || session.errorMessage}</div>
+        <div className="error-panel session-detail-error" role="alert">{error || session.errorMessage}</div>
       )}
 
       {!hasResult && session.status !== 'completed' && session.status !== 'failed' && (
