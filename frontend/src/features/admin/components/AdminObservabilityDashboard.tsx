@@ -15,7 +15,7 @@ export const AdminObservabilityDashboard: React.FC<AdminObservabilityDashboardPr
   const infraCards = metrics.cards.filter(c => !appMetricLabels.includes(c.label));
 
   return (
-    <main className="account-mgmt-layout admin-observability">
+    <main className="account-mgmt-layout admin-observability" id="noi-dung" tabIndex={-1}>
       {/* System Alert Banners */}
       {metrics.alerts && metrics.alerts.length > 0 && (
         <div className="observability-alerts-container">
@@ -54,7 +54,7 @@ export const AdminObservabilityDashboard: React.FC<AdminObservabilityDashboardPr
         </div>
       </div>
 
-      {error && <div className="admin-error-panel card">{error}</div>}
+      {error && <div className="admin-error-panel card" role="alert">{error}</div>}
 
       {/* 🚀 Application & AI Metrics */}
       {appCards.length > 0 && (

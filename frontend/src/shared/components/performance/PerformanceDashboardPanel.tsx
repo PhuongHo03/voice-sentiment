@@ -135,7 +135,7 @@ export function PerformanceDashboardPanel({
             {profile.subtitle && <p className="emp-meta-email">{profile.subtitle}</p>}
           </div>
           {onClose && (
-            <button className="close-panel-btn" onClick={onClose} title="Đóng">
+            <button className="close-panel-btn" onClick={onClose} title="Đóng" aria-label="Đóng">
               x
             </button>
           )}

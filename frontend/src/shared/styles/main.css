@@ -10,9 +10,11 @@
   
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
+  --text-muted: #8b93a1;
   
   --color-primary: #8b5cf6;
+  --color-primary-strong: #7c3aed; /* nền dưới chữ trắng */
+  --color-primary-text: #a78bfa; /* chữ và viền tiêu điểm trên nền tối */
   --color-primary-glow: rgba(139, 92, 246, 0.3);
   --color-teal: #10b981;
   --color-teal-glow: rgba(16, 185, 129, 0.2);
@@ -194,7 +196,7 @@ button {
   padding: 14px 20px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   color: white;
   font-weight: 600;
   font-size: 0.95rem;
@@ -226,7 +228,7 @@ button:disabled {
 
 /* Specific button customizations */
 button[onClick*="toggleRecording"] {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
@@ -507,7 +509,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .card li::before {
   content: "✦";
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   position: absolute;
   left: -20px;
   font-size: 0.85rem;
@@ -596,7 +598,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .summary-topic-header span {
   flex-shrink: 0;
-  color: var(--color-blue);
+  color: #60a5fa;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -1011,7 +1013,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .system-alert-banner .alert-content strong {
-  color: #f43f5e;
+  color: #fb7185;
   text-shadow: 0 0 8px rgba(244, 63, 94, 0.3);
 }
 
@@ -1292,7 +1294,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   border-radius: 50%;
   box-shadow: 0 0 10px rgba(139, 92, 246, 0.4);
 }
@@ -1359,7 +1361,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   padding: 12px 16px;
   border-radius: 14px;
   border: none;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   color: #fff;
   font-weight: 600;
   font-size: 0.9rem;
@@ -1412,7 +1414,6 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .search-input:focus {
-  outline: none;
   border-color: var(--glass-border-focus);
   box-shadow: 0 0 10px rgba(139, 92, 246, 0.15);
 }
@@ -1533,19 +1534,22 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   display: flex;
   gap: 4px;
   opacity: 0;
+  position: relative;
+  z-index: 1; /* nằm trên vùng bấm của cả thẻ */
   transition: opacity 0.2s ease;
   align-items: center;
   flex-shrink: 0;
 }
 
-.session-card:hover .session-card-actions {
+.session-card:hover .session-card-actions,
+.session-card:focus-within .session-card-actions {
   opacity: 1;
 }
 
 .session-action-btn {
   background: transparent;
   border: none;
-  padding: 4px;
+  padding: 6px;
   cursor: pointer;
   color: var(--text-muted);
   border-radius: 6px;
@@ -1567,7 +1571,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .session-action-btn.delete:hover {
-  color: var(--color-rose);
+  color: #fb7185;
   background: rgba(244, 63, 94, 0.1);
   transform: none;
   box-shadow: none;
@@ -1657,7 +1661,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .session-lock-btn {
-  background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   border: none;
   border-radius: 8px;
   padding: 8px 16px;
@@ -1698,7 +1702,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .session-completed-btn {
-  background: linear-gradient(135deg, var(--color-teal) 0%, #059669 100%);
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
   border: none;
   border-radius: 8px;
   padding: 8px 16px;
@@ -2504,7 +2508,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   width: 100%;
   margin-top: 24px;
   padding: 14px;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
   border: 0;
   border-radius: 12px;
   color: #fff;
@@ -2535,7 +2539,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 .link-btn {
   background: none;
   border: none;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-weight: 700;
   cursor: pointer;
   padding: 0;
@@ -2680,7 +2684,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 /* Grid Layout for Admin Dashboard */
 .admin-content-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   padding: 32px 40px;
   box-sizing: border-box;
@@ -2692,6 +2696,25 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 32px;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .admin-content-grid {
+    padding: 16px;
+  }
+  .admin-header,
+  .admin-nav-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-header {
+    padding: 12px 16px;
+  }
+  .metrics-card-grid,
+  .service-health-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 .employee-detail-modal-backdrop {
@@ -2871,7 +2894,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #3b82f6 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2902,13 +2925,13 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .score-normal {
   background: rgba(59, 130, 246, 0.15);
-  color: var(--color-blue);
+  color: #60a5fa;
   border: 1px solid rgba(59, 130, 246, 0.2);
 }
 
 .score-bad {
   background: rgba(244, 63, 94, 0.15);
-  color: var(--color-rose);
+  color: #fb7185;
   border: 1px solid rgba(244, 63, 94, 0.2);
 }
 
@@ -2928,12 +2951,12 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .sentiment-badge.neutral {
   background: rgba(59, 130, 246, 0.15);
-  color: var(--color-blue);
+  color: #60a5fa;
 }
 
 .sentiment-badge.negative {
   background: rgba(244, 63, 94, 0.15);
-  color: var(--color-rose);
+  color: #fb7185;
 }
 
 .sentiment-badge.pending {
@@ -2948,7 +2971,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .sentiment-badge.failed {
   background: rgba(244, 63, 94, 0.15);
-  color: var(--color-rose);
+  color: #fb7185;
 }
 
 .table-action-btn {
@@ -3149,13 +3172,13 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 .circular-score-badge.warn {
   background: rgba(59, 130, 246, 0.1);
   border: 2px solid var(--color-blue);
-  color: var(--color-blue);
+  color: #60a5fa;
 }
 
 .circular-score-badge.bad {
   background: rgba(244, 63, 94, 0.1);
   border: 2px solid var(--color-rose);
-  color: var(--color-rose);
+  color: #fb7185;
 }
 
 .score-num {
@@ -3290,11 +3313,11 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .sentiment-badge-mini.positive { background: rgba(16, 185, 129, 0.1); color: var(--color-teal); }
-.sentiment-badge-mini.neutral { background: rgba(59, 130, 246, 0.1); color: var(--color-blue); }
-.sentiment-badge-mini.negative { background: rgba(244, 63, 94, 0.1); color: var(--color-rose); }
+.sentiment-badge-mini.neutral { background: rgba(59, 130, 246, 0.1); color: #60a5fa; }
+.sentiment-badge-mini.negative { background: rgba(244, 63, 94, 0.1); color: #fb7185; }
 .sentiment-badge-mini.pending { background: rgba(245, 158, 11, 0.1); color: #fbbf24; }
 .sentiment-badge-mini.processing { background: rgba(59, 130, 246, 0.1); color: #60a5fa; }
-.sentiment-badge-mini.failed { background: rgba(244, 63, 94, 0.1); color: var(--color-rose); }
+.sentiment-badge-mini.failed { background: rgba(244, 63, 94, 0.1); color: #fb7185; }
 
 /* Shared Session Detail Panel */
 .session-detail-panel {
@@ -3368,7 +3391,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   display: block;
   font-size: 0.74rem;
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   letter-spacing: 0.7px;
   text-transform: uppercase;
 }
@@ -3652,7 +3675,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   display: block;
   font-size: 0.74rem;
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   letter-spacing: 0.7px;
   text-transform: uppercase;
 }
@@ -3829,7 +3852,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .overlay-job-status-card.failed {
-  color: var(--color-rose);
+  color: #fb7185;
   border-color: rgba(244, 63, 94, 0.28);
   background: rgba(244, 63, 94, 0.08);
 }
@@ -3871,7 +3894,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 
 .overlay-session-card li::before {
   content: "✦";
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   position: absolute;
   left: -20px;
   font-size: 0.85rem;
@@ -4222,7 +4245,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  background: linear-gradient(135deg, #f97316, #dc2626);
+  background: linear-gradient(135deg, #c2410c, #b91c1c);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 800;
@@ -4260,7 +4283,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   padding: 18px 20px;
 }
 
-.kpi-warn { color: #f97316; }
+.kpi-warn { color: #fb923c; }
 .kpi-good { color: #34d399; }
 
 /* Account table section */
@@ -4350,7 +4373,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .inactive-row td {
-  opacity: 0.6;
+  opacity: 0.85;
 }
 
 .self-row td {
@@ -4415,7 +4438,6 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .role-select:focus {
-  outline: none;
   border-color: var(--color-primary);
   background: rgba(139, 92, 246, 0.08);
 }
@@ -4455,7 +4477,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 .status-pill.inactive {
   background: rgba(249, 115, 22, 0.1);
   border: 1px solid rgba(249, 115, 22, 0.35);
-  color: #f97316;
+  color: #fb923c;
   animation: pulse-inactive 2s ease-in-out infinite;
 }
 
@@ -4533,7 +4555,7 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .admin-avatar {
-  background: linear-gradient(135deg, var(--color-primary), #7c3aed) !important;
+  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
   border: 1.5px solid rgba(139, 92, 246, 0.6);
 }
 
@@ -4617,7 +4639,6 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
 }
 
 .logs-select:focus {
-  outline: none;
   border-color: var(--color-primary);
 }
 
@@ -4677,4 +4698,117 @@ button[onClick*="toggleRecording"]:hover:not(:disabled) {
   text-align: center;
   padding: 40px 0;
   font-style: italic;
+}
+
+/* ==========================================
+   TIẾP CẬN: bàn phím, tương phản, giảm chuyển động
+   ========================================== */
+::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
+#noi-dung:focus,
+[role="dialog"]:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--color-primary-strong);
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Các mục này là <button>, nên bỏ kiểu nút chung ở đầu tệp. */
+.sidebar-action-item,
+.session-card-open,
+.collapsed-session-circle {
+  margin: 0;
+  box-shadow: none;
+}
+
+.sidebar-action-item {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.sidebar-action-item:hover:not(:disabled) {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.session-card-open {
+  display: block;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+
+.session-card-open:hover:not(:disabled) {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+/* Bấm vào đâu trên thẻ cũng mở phiên, như trước. */
+.session-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.session-card:focus-within {
+  border-color: var(--color-primary-text);
+}
+
+.collapsed-session-circle {
+  padding: 0;
+  color: var(--text-primary);
+}
+
+.collapsed-session-circle:hover:not(:disabled) {
+  transform: scale(1.05);
+  filter: none;
+  box-shadow: none;
+}
+
+.collapsed-session-circle.active {
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-tab-nav {
+    flex-wrap: wrap;
+    padding: 0 16px;
+  }
 }

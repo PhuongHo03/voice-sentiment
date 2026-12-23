@@ -89,7 +89,7 @@ export function AudioInputPanel({ loading, disabled = false, onAudioFromKey, onT
           disabled={isLocked}
           onClick={() => fileInputRef.current?.click()}
           style={{
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+            background: 'linear-gradient(135deg, #047857 0%, #065f46 100%)',
             boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)'
           }}
         >
@@ -160,7 +160,7 @@ export function AudioInputPanel({ loading, disabled = false, onAudioFromKey, onT
               style={{
                 flex: 1,
                 margin: 0,
-                background: 'linear-gradient(135deg, var(--color-primary) 0%, #7c3aed 100%)',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
                 boxShadow: '0 4px 12px var(--color-primary-glow)'
               }}
             >
@@ -174,7 +174,7 @@ export function AudioInputPanel({ loading, disabled = false, onAudioFromKey, onT
               style={{
                 flex: 1,
                 margin: 0,
-                background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
                 boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)'
               }}
             >
@@ -190,7 +190,7 @@ export function AudioInputPanel({ loading, disabled = false, onAudioFromKey, onT
         disabled={isLocked || (pending !== null && !recording)}
         onClick={toggleRecording}
         style={recording ? {
-          background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+          background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
           boxShadow: '0 4px 12px rgba(239, 68, 68, 0.4)',
           animation: 'pulse-glow 1.5s infinite'
         } : undefined}
@@ -210,6 +210,7 @@ export function AudioInputPanel({ loading, disabled = false, onAudioFromKey, onT
 
       <textarea
         placeholder="Test nhanh bằng transcript text..."
+        aria-label="Nội dung transcript"
         value={text}
         onChange={(event) => setText(event.target.value)}
         disabled={isLocked}

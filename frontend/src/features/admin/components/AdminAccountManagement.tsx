@@ -30,7 +30,7 @@ export const AdminAccountManagement: React.FC<AdminAccountManagementProps> = ({
   const user = { id: userId };
 
   return (
-    <main className="account-mgmt-layout">
+    <main className="account-mgmt-layout" id="noi-dung" tabIndex={-1}>
     {/* Stats row */}
     <div className="acct-kpi-grid">
       <div className="acct-kpi-card card">
@@ -73,7 +73,7 @@ export const AdminAccountManagement: React.FC<AdminAccountManagementProps> = ({
       {accountsLoading ? (
         <div className="loader-container"><div className="loader"></div><p>Đang tải danh sách tài khoản...</p></div>
       ) : accountsError ? (
-        <div className="auth-error">Lỗi: {accountsError}</div>
+        <div className="auth-error" role="alert">Lỗi: {accountsError}</div>
       ) : accounts.length === 0 ? (
         <p className="no-data">Chưa có tài khoản nào trong hệ thống.</p>
       ) : (
@@ -117,6 +117,7 @@ export const AdminAccountManagement: React.FC<AdminAccountManagementProps> = ({
                       ) : (
                         <select
                           className={`role-select ${acc.role_id}`}
+                          aria-label={`Vai trò của ${acc.username}`}
                           value={acc.role_id}
                           disabled={isUpdating}
                           onChange={(e) => handleChangeRole(acc, e.target.value)}

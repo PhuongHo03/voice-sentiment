@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import type { Employee, EmployeeSession, EmployeeStats } from '../types/admin';
 import { AdminRefreshButton } from './AdminRefreshButton';
 import { getFilePresignedUrl } from '../../analysis/api/analysisApi';
 import { PerformanceDashboardPanel } from '../../../shared/components/performance/PerformanceDashboardPanel';
+import { useDialogFocus } from '../../../shared/hooks/useDialogFocus';
 import { SessionDetailModal } from '../../../shared/components/session/SessionDetailModal';
 import type { SessionDetailData } from '../../../shared/components/session/SessionDetailPanel';
 import type { JobStatus } from '../../../shared/types/analysis';
@@ -70,8 +71,11 @@ export const AdminPerformanceDashboard: React.FC<AdminPerformanceDashboardProps>
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
+  const employeeDialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(employeeDialogRef, selectedEmp !== null, closeEmployeeDetail);
+
   return (
-    <main className="admin-content-grid">
+    <main className="admin-content-grid" id="noi-dung" tabIndex={-1}>
     {/* Left: Stats + Employee list */}
     <section className="admin-main-panel">
       <div className="admin-kpi-grid">
@@ -106,7 +110,7 @@ export const AdminPerformanceDashboard: React.FC<AdminPerformanceDashboardProps>
         {isLoading ? (
           <div className="loader-container"><div className="loader"></div><p>Đang tải dữ liệu nhân viên...</p></div>
         ) : error ? (
-          <div className="auth-error">Lỗi: {error}</div>
+          <div className="auth-error" role="alert">Lỗi: {error}</div>
         ) : employees.length === 0 ? (
           <p className="no-data">Hệ thống chưa có nhân viên nào đăng ký.</p>
         ) : (
@@ -186,7 +190,15 @@ export const AdminPerformanceDashboard: React.FC<AdminPerformanceDashboardProps>
 
     {selectedEmp && (
       <div className="employee-detail-modal-backdrop" role="presentation" onClick={closeEmployeeDetail}>
-        <section className="admin-details-panel employee-detail-modal" onClick={(event) => event.stopPropagation()}>
+        <section
+          ref={employeeDialogRef}
+          className="admin-details-panel employee-detail-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Tiến độ của ${selectedEmp.username}`}
+          tabIndex={-1}
+          onClick={(event) => event.stopPropagation()}
+        >
           {isDetailsLoading ? (
             <div className="details-loader card">
               <div className="loader"></div>

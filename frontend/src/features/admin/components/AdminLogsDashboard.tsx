@@ -86,7 +86,7 @@ export const AdminLogsDashboard: React.FC = () => {
   };
 
   return (
-    <div className="logs-mgmt-layout animate-fade-in">
+    <main className="logs-mgmt-layout animate-fade-in" id="noi-dung" tabIndex={-1}>
       <div className="section-header-row">
         <h2>📄 Nhật ký Hệ thống (Logs)</h2>
         <AdminRefreshButton onClick={() => loadLogs(true)} isLoading={isLoading} />
@@ -96,8 +96,9 @@ export const AdminLogsDashboard: React.FC = () => {
       <div className="logs-control-panel">
         <div className="logs-filters">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>DỊCH VỤ WORKER</label>
-            <select 
+            <label htmlFor="logs-worker" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>DỊCH VỤ WORKER</label>
+            <select
+              id="logs-worker"
               className="logs-select"
               value={worker}
               onChange={(e) => setWorker(e.target.value)}
@@ -108,8 +109,9 @@ export const AdminLogsDashboard: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>SỐ DÒNG XEM GẦN NHẤT</label>
-            <select 
+            <label htmlFor="logs-lines" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>SỐ DÒNG XEM GẦN NHẤT</label>
+            <select
+              id="logs-lines"
               className="logs-select"
               value={lines}
               onChange={(e) => setLines(Number(e.target.value))}
@@ -123,8 +125,9 @@ export const AdminLogsDashboard: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '220px' }}>
-            <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>LỌC NỘI DUNG LOGS</label>
+            <label htmlFor="logs-search" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>LỌC NỘI DUNG LOGS</label>
             <input
+              id="logs-search"
               type="text"
               placeholder="Tìm kiếm từ khóa..."
               value={searchQuery}
@@ -150,6 +153,7 @@ export const AdminLogsDashboard: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <select
                 className="logs-select"
+                aria-label="Khoảng thời gian làm mới"
                 style={{ padding: '4px 8px', fontSize: '0.75rem' }}
                 value={refreshInterval}
                 onChange={(e) => setRefreshInterval(Number(e.target.value))}
@@ -166,13 +170,13 @@ export const AdminLogsDashboard: React.FC = () => {
 
       {/* Error display */}
       {error && (
-        <div className="card text-rose" style={{ padding: '14px 20px', border: '1px solid rgba(244, 63, 94, 0.25)', background: 'rgba(244, 63, 94, 0.05)', borderRadius: '12px' }}>
+        <div className="card text-rose" role="alert" style={{ padding: '14px 20px', border: '1px solid rgba(244, 63, 94, 0.25)', background: 'rgba(244, 63, 94, 0.05)', borderRadius: '12px' }}>
           ⚠️ <strong>Lỗi:</strong> {error}
         </div>
       )}
 
       {/* Terminal Screen Container */}
-      <div className="logs-terminal-container" ref={terminalRef}>
+      <div className="logs-terminal-container" ref={terminalRef} role="region" aria-label="Nội dung logs" tabIndex={0}>
         {isLoading && logs === '' ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '12px' }}>
             <div className="loader"></div>
@@ -182,6 +186,6 @@ export const AdminLogsDashboard: React.FC = () => {
           renderLogLines()
         )}
       </div>
-    </div>
+    </main>
   );
 };

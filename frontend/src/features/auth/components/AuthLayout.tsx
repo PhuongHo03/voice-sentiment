@@ -7,7 +7,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, footer }: AuthLayoutProps) {
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card card">
         <div className="auth-header">
           <div className="auth-logo">
@@ -23,6 +23,6 @@ export function AuthLayout({ children, footer }: AuthLayoutProps) {
           {footer}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
