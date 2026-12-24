@@ -46,6 +46,7 @@ class ModelServer:
 
     def __init__(self):
         self.requests, self.down, self.refuse_json_mode, self.voice = [], set(), False, (200, turns(CALL))
+        self.bodies, self.refuse_schema = [], False
         self.answers = {
             "roles": {"Speaker 0": CUSTOMER, "Speaker 1": AGENT},
             "refine": {"speaker_labels": []},
@@ -81,6 +82,9 @@ class ModelServer:
         prompt = body["messages"][1]["content"]
         kind = self.kind(prompt)
         self.requests.append((host, kind))
+        self.bodies.append((kind, body))
+        if self.refuse_schema and body.get("response_format", {}).get("type") == "json_schema":
+            return httpx.Response(400, json={"error": "json_schema is not supported"})
         if self.refuse_json_mode and "response_format" in body:
             return httpx.Response(400, json={"error": "response_format is not supported"})
         answer = self.answers[kind]
@@ -164,6 +168,42 @@ def test_score_is_the_models_own_or_missing(model, given, score):
     result = analyze(CALL)
     assert (result["agent_score"], result["confidence"]) == (score, 0.0)
     assert result["agent_score_breakdown"] is None if score is None else sum(c["score"] for c in result["agent_score_breakdown"].values()) == score
+
+
+def test_levels_in_words_become_points(model):
+    levels = {"greeting": "Tốt", "problem_understanding": "xuất sắc", "empathy": "kém", "solution_quality": "đạt", "process_compliance": "rất kém", "closing": "tốt"}
+    model.answers["evaluation"]["agent_score_breakdown"] = {k: {"reason": "dẫn chứng", "level": v} for k, v in levels.items()}
+    result = analyze(CALL)
+    points = {k: c["score"] for k, c in result["agent_score_breakdown"].items()}
+    assert points == {"greeting": 8, "problem_understanding": 20, "empathy": 7, "solution_quality": 15, "process_compliance": 2, "closing": 8}
+    assert result["agent_score"] == sum(points.values())
+
+
+def test_a_single_pass_level_becomes_points(model):
+    model.answers["facts"] = model.answers["repair"] = "hỏng"
+    model.answers["single_pass"] = {"summary": ["x"], "sentiment": "neutral", "confidence": 0.7, "agent_level": "đạt"}
+    assert analyze(CALL)["agent_score"] == 60
+
+
+def test_scoring_prompts_show_no_sample_score_to_copy(model):
+    analyze(CALL)
+    model.answers["facts"] = model.answers["repair"] = "hỏng"
+    analyze(CALL)
+    asked = [b["messages"][1]["content"] for kind, b in model.bodies if kind in ("evaluation", "single_pass")]
+    assert len(asked) == 2
+    for prompt in asked:
+        assert not re.search(r'"(agent_score|score|confidence)":\s*[\d.]+', prompt)
+
+
+def test_every_request_limits_the_answer_length(model):
+    analyze(CALL)
+    assert {b["max_tokens"] for _, b in model.bodies} == {settings.llm_max_output_tokens}
+
+
+def test_a_server_without_json_schema_gets_plain_json_mode(model):
+    model.refuse_schema = True
+    assert analyze(CALL)["agent_score"] == sum(RUBRIC.values())
+    assert [b["response_format"]["type"] for kind, b in model.bodies if kind == "evaluation"] == ["json_schema", "json_object"]
 
 
 def test_single_pass_takes_over_when_a_step_fails(model):

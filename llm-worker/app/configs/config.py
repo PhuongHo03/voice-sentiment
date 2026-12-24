@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     llm_api_model: str = ""
     llm_api_key: str = ""
     llm_local_base_url: str = "http://ollama:11434/v1"
-    llm_local_model: str = "qwen2.5:1.5b"
+    llm_local_model: str = "qwen2.5:7b"
     llm_local_api_key: str = ""
     # Backward-compatible fallback for older .env files.
     llm_base_url: str = ""
@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     max_summary_topics: int = 8
     max_action_items: int = 8
     llm_api_timeout_seconds: float = 300.0
+    llm_max_output_tokens: int = 4096
     voice_transcription_timeout_seconds: float = 1800.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
