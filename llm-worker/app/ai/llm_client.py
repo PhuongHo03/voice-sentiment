@@ -117,6 +117,55 @@ _SCORE_CRITERIA = {
     "closing": {"label": "Chốt cuộc gọi và bước tiếp theo", "max": 10},
 }
 
+# The model must never see sample scores: small models copy them, and every call then gets the same result.
+# Small models also repeat one number for every criterion, so the model picks a level in words and the code turns it into points.
+_LEVEL_RATIO = {"rất kém": 0.1, "kém": 0.35, "đạt": 0.6, "tốt": 0.8, "xuất sắc": 1.0}
+_LEVEL_GUIDE = (
+    "MỨC ĐÁNH GIÁ:\n"
+    "- rất kém: Nhân viên bỏ qua hoặc làm sai, Khách hàng phải nhắc lại nhiều lần hoặc bực mình.\n"
+    "- kém: có làm nhưng sai lệch hoặc thiếu phần quan trọng.\n"
+    "- đạt: làm được yêu cầu chính, còn thiếu sót nhỏ.\n"
+    "- tốt: làm đúng và đủ.\n"
+    "- xuất sắc: làm đúng, đủ, chủ động và Khách hàng tỏ ra hài lòng.\n"
+    "Đọc kỹ phản ứng của Khách hàng trước khi chọn. Mỗi tiêu chí xét riêng, mỗi cuộc gọi một khác.\n"
+)
+_SENTIMENT_SCHEMA = {"type": "string", "enum": ["positive", "neutral", "negative"]}
+_CONFIDENCE_SCHEMA = {"type": "number", "minimum": 0, "maximum": 1}
+
+
+def _object_schema(properties: dict) -> dict:
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+def _text_list_schema(low: int, high: int) -> dict:
+    return {"type": "array", "items": {"type": "string"}, "minItems": low, "maxItems": high}
+
+
+# The reason comes before the score, so that the score follows from what was read.
+_EVALUATION_SCHEMA = _object_schema({
+    "sentiment_reason": {"type": "string"},
+    "sentiment": _SENTIMENT_SCHEMA,
+    "agent_score_breakdown": _object_schema({
+        key: _object_schema({
+            "reason": {"type": "string"},
+            "level": {"type": "string", "enum": list(_LEVEL_RATIO)},
+        })
+        for key in _SCORE_CRITERIA
+    }),
+    "quality_notes": _text_list_schema(1, 6),
+    "agent_advice": _text_list_schema(1, 4),
+    "confidence": _CONFIDENCE_SCHEMA,
+})
+_SINGLE_PASS_SCHEMA = _object_schema({
+    "summary": _text_list_schema(1, 5),
+    "sentiment_reason": {"type": "string"},
+    "sentiment": _SENTIMENT_SCHEMA,
+    "agent_score_reason": {"type": "string"},
+    "agent_level": {"type": "string", "enum": list(_LEVEL_RATIO)},
+    "agent_advice": _text_list_schema(2, 4),
+    "confidence": _CONFIDENCE_SCHEMA,
+})
+
 
 class LlmTextAnalyticsClient:
     def __init__(self) -> None:
@@ -394,10 +443,10 @@ class LlmTextAnalyticsClient:
             "Hãy trả về DUY NHẤT một JSON hợp lệ với định dạng chính xác như ví dụ sau (không kèm markdown, không kèm giải thích ngoài lề):\n"
             "{\n"
             '  "summary": ["tóm tắt ý 1", "tóm tắt ý 2"],\n'
-            '  "sentiment": "neutral",\n'
             '  "sentiment_reason": "lý do cụ thể bằng tiếng Việt",\n'
-            '  "confidence": 0.95,\n'
-            '  "agent_score": 85,\n'
+            '  "sentiment": "<positive, neutral hoặc negative>",\n'
+            '  "confidence": <số từ 0 đến 1>,\n'
+            '  "agent_score": <số nguyên từ 0 đến 100, theo quy tắc ở trên>,\n'
             '  "agent_advice": ["lời khuyên 1", "lời khuyên 2"],\n'
             '  "speaker_labels": ["Khách hàng", "Nhân viên"]\n'
             "}\n\n"
@@ -573,19 +622,15 @@ class LlmTextAnalyticsClient:
             "- Nếu cuộc gọi có đầy đủ tương tác, điểm phải phản ánh cách Nhân viên xử lý, không chỉ phản ánh tâm trạng Khách hàng.\n\n"
             "Trả về DUY NHẤT JSON hợp lệ:\n"
             "Allowed values: sentiment chỉ được là positive, neutral hoặc negative.\n"
-            "{\n"
-            '  "summary": ["tóm tắt ý 1", "tóm tắt ý 2"],\n'
-            '  "sentiment": "neutral",\n'
-            '  "sentiment_reason": "lý do cụ thể bằng tiếng Việt",\n'
-            '  "confidence": 0.95,\n'
-            '  "agent_score": 85,\n'
-            '  "agent_advice": ["lời khuyên 1", "lời khuyên 2"]\n'
-            "}\n\n"
+            "Các trường, theo đúng thứ tự: summary, sentiment_reason, sentiment, agent_score_reason (dẫn chứng từ hội thoại), "
+            "agent_level (một mức trong bảng dưới), agent_advice, confidence (0 đến 1).\n\n"
+            f"{_LEVEL_GUIDE}\n"
             f"Hội thoại:\n{analysis_text}"
         )
 
         # A failed call must fail the job, so it can be retried: a stored result would be read as a real score.
-        data = self._call_llm_json(base_url, analysis_prompt)
+        data = self._call_llm_json(base_url, analysis_prompt, _SINGLE_PASS_SCHEMA)
+        from_level = self._level_score(data.get("agent_level"), 100)
 
         return {
             "summary": self._string_list(data.get("summary"), ["Không có tóm tắt cuộc gọi."], limit=5),
@@ -593,7 +638,7 @@ class LlmTextAnalyticsClient:
             "sentiment": self._sentiment(data.get("sentiment")),
             "sentiment_reason": self._text(data.get("sentiment_reason"), "Không có lý do sắc thái cụ thể.", 1000),
             "confidence": self._float(data.get("confidence"), 0.0, 0.0, 1.0),
-            "agent_score": self._score(data.get("agent_score")),
+            "agent_score": self._score(data.get("agent_score")) if from_level is None else from_level,
             "agent_score_breakdown": None,
             "quality_notes": [],
             "agent_advice": self._string_list(data.get("agent_advice"), ["Nên duy trì phong cách hỗ trợ khách hàng lịch sự."], limit=4),
@@ -717,30 +762,17 @@ class LlmTextAnalyticsClient:
             "- sentiment là sắc thái thực tế của khách trong cuộc gọi. Nếu khách chủ yếu trả lời xác nhận ngắn, không phàn nàn, hãy chọn neutral hoặc positive có lý do cụ thể.\n"
             "- Nếu khách bức xúc vì sản phẩm nhưng Nhân viên vẫn lịch sự, đúng quy trình, không được cho điểm quá thấp.\n"
             "- Nếu không có lượt nói rõ ràng của Nhân viên, dùng điểm mặc định hợp lý: 80 nếu positive/neutral, 50 nếu negative.\n"
-            "- Score từng tiêu chí không vượt max trong rubric. quality_notes phải cụ thể, dựa trên transcript.\n"
+            "- quality_notes phải cụ thể, dựa trên transcript.\n"
             "- agent_advice phải là khuyến nghị hành động liên quan trực tiếp tới điểm yếu trong quality_notes; không viết lời cảm ơn/quảng cáo/podcast hoặc câu chung chung.\n\n"
             f"Rubric:\n{rubric}\n\n"
             "Trả về DUY NHẤT JSON hợp lệ:\n"
             "Allowed values: sentiment chỉ được là positive, neutral hoặc negative.\n"
-            "{\n"
-            '  "sentiment": "neutral",\n'
-            '  "sentiment_reason": "lý do cụ thể bằng tiếng Việt",\n'
-            '  "confidence": 0.92,\n'
-            '  "agent_score": 86,\n'
-            '  "agent_score_breakdown": {\n'
-            '    "greeting": {"score": 8, "max": 10, "reason": "..."},\n'
-            '    "problem_understanding": {"score": 18, "max": 20, "reason": "..."},\n'
-            '    "empathy": {"score": 16, "max": 20, "reason": "..."},\n'
-            '    "solution_quality": {"score": 22, "max": 25, "reason": "..."},\n'
-            '    "process_compliance": {"score": 13, "max": 15, "reason": "..."},\n'
-            '    "closing": {"score": 9, "max": 10, "reason": "..."}\n'
-            "  },\n"
-            '  "quality_notes": ["điểm mạnh/yếu cụ thể"],\n'
-            '  "agent_advice": ["lời khuyên hành động cụ thể"]\n'
-            "}\n\n"
+            "Các trường, theo đúng thứ tự: sentiment_reason, sentiment, agent_score_breakdown, quality_notes, agent_advice, confidence (0 đến 1).\n"
+            "agent_score_breakdown có đủ sáu khóa trong rubric; mỗi khóa gồm reason (dẫn chứng từ hội thoại) rồi mới tới level (một mức trong bảng dưới).\n\n"
+            f"{_LEVEL_GUIDE}\n"
             f"Facts:\n{facts_text}\n\nSummary:\n{summary_text}\n\nTranscript:\n{transcript_text}"
         )
-        data = self._call_llm_json(base_url, prompt)
+        data = self._call_llm_json(base_url, prompt, _EVALUATION_SCHEMA)
         return self._sanitize_evaluation(data, transcript)
 
     def _compose_structured_result(self, transcript: list[dict], facts: dict, summary_result: dict, evaluation: dict) -> dict:
@@ -1036,15 +1068,20 @@ class LlmTextAnalyticsClient:
                 diff += 1
         return breakdown
 
+    def _level_score(self, level, max_score: int) -> int | None:
+        ratio = _LEVEL_RATIO.get(str(level).strip().lower())
+        return None if ratio is None else round(max_score * ratio)
+
     def _sanitize_score_breakdown(self, value) -> dict:
         value = value if isinstance(value, dict) else {}
         breakdown = {}
         for key, config in _SCORE_CRITERIA.items():
             item = value.get(key) if isinstance(value.get(key), dict) else {}
             max_score = int(config["max"])
+            from_level = self._level_score(item.get("level"), max_score)
             breakdown[key] = {
                 "label": config["label"],
-                "score": self._int(item.get("score"), 0, 0, max_score),
+                "score": self._int(item.get("score"), 0, 0, max_score) if from_level is None else from_level,
                 "max": max_score,
                 "reason": self._text(item.get("reason"), "Chưa có nhận xét cho tiêu chí này.", 400),
             }
@@ -1146,7 +1183,7 @@ class LlmTextAnalyticsClient:
             raise ValueError("LLM response JSON root must be an object")
         return parsed
 
-    def _call_llm_json(self, base_url: str, prompt: str) -> dict:
+    def _call_llm_json(self, base_url: str, prompt: str, schema: dict | None = None) -> dict:
         """
         Calls the LLM for a JSON object and repairs malformed JSON once.
 
@@ -1154,7 +1191,7 @@ class LlmTextAnalyticsClient:
         such as missing commas or prose around the object. Keep repair generic so all
         JSON-based prompts benefit without transcript-specific heuristics.
         """
-        content = self._call_llm(base_url, prompt, json_mode=True)
+        content = self._call_llm(base_url, prompt, json_mode=True, schema=schema)
         try:
             return self._parse_json_object(content)
         except Exception as parse_exc:
@@ -1170,7 +1207,7 @@ class LlmTextAnalyticsClient:
             "- Trả về duy nhất JSON object hợp lệ, không giải thích.\n\n"
             f"Nội dung cần sửa:\n{content}"
         )
-        repaired = self._call_llm(base_url, repair_prompt, json_mode=True)
+        repaired = self._call_llm(base_url, repair_prompt, json_mode=True, schema=schema)
         return self._parse_json_object(repaired)
 
     def _analysis_metadata(self, mode: str) -> dict:
@@ -1183,7 +1220,7 @@ class LlmTextAnalyticsClient:
             "pipeline_mode": mode,
             "facts_prompt_version": "v1",
             "summary_prompt_version": "v1",
-            "evaluation_prompt_version": "v1",
+            "evaluation_prompt_version": "v2",
         }
 
     def _valid_indexes(self, transcript: list[dict]) -> set[int]:
@@ -1310,7 +1347,7 @@ class LlmTextAnalyticsClient:
         providers = self._llm_providers()
         return " -> ".join(provider["model"] for provider in providers) if providers else "unconfigured"
 
-    def _call_llm(self, base_url: str, prompt: str, json_mode: bool = False) -> str:
+    def _call_llm(self, base_url: str, prompt: str, json_mode: bool = False, schema: dict | None = None) -> str:
         """
         Calls configured OpenAI-compatible LLM providers and returns the raw text
         content of the first successful assistant reply.
@@ -1322,7 +1359,7 @@ class LlmTextAnalyticsClient:
         errors = []
         for idx, provider in enumerate(providers):
             try:
-                return self._call_llm_provider(provider, prompt, json_mode=json_mode)
+                return self._call_llm_provider(provider, prompt, json_mode=json_mode, schema=schema)
             except RuntimeError as exc:
                 errors.append(f"{provider['name']}: {exc}")
                 next_provider = providers[idx + 1]["name"] if idx + 1 < len(providers) else None
@@ -1336,7 +1373,7 @@ class LlmTextAnalyticsClient:
 
         raise RuntimeError("All LLM providers failed: " + " | ".join(errors))
 
-    def _call_llm_provider(self, provider: dict, prompt: str, json_mode: bool = False) -> str:
+    def _call_llm_provider(self, provider: dict, prompt: str, json_mode: bool = False, schema: dict | None = None) -> str:
         payload = {
             "model": provider["model"],
             "messages": [
@@ -1352,9 +1389,14 @@ class LlmTextAnalyticsClient:
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.1,
+            # A small model can loop until the timeout, and the whole analysis is then lost.
+            "max_tokens": settings.llm_max_output_tokens,
         }
         if json_mode:
-            payload["response_format"] = {"type": "json_object"}
+            payload["response_format"] = (
+                {"type": "json_schema", "json_schema": {"name": "analysis", "strict": True, "schema": schema}}
+                if schema else {"type": "json_object"}
+            )
         headers = {}
         if provider["api_key"]:
             headers["Authorization"] = f"Bearer {provider['api_key']}"
@@ -1367,9 +1409,12 @@ class LlmTextAnalyticsClient:
         try:
             with httpx.Client(timeout=settings.llm_api_timeout_seconds) as client:
                 response = client.post(url, json=payload, headers=headers)
+                if schema and response.status_code in {400, 404, 422}:
+                    payload["response_format"] = {"type": "json_object"}
+                    response = client.post(url, json=payload, headers=headers)
                 if json_mode and response.status_code in {400, 404, 422}:
                     logger.warning(
-                        f"{provider['name']} provider rejected response_format=json_object. "
+                        f"{provider['name']} provider rejected response_format. "
                         "Retrying the same prompt without JSON mode."
                     )
                     payload.pop("response_format", None)

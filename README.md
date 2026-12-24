@@ -231,7 +231,7 @@ python -m app.main
 | **Frontend UI** | `frontend/` | React dashboard panel organized by feature modules | Internal `5173` |
 | **Voice Worker** | `voice-worker/` | Stateless ASR, VAD & speaker segment diarizer | Internal `8000` |
 | **LLM Worker** | `llm-worker/` | Asynchronous RabbitMQ consumer and LLM client | Internal |
-| **Ollama (Optional)** | `docker-compose.yml` | Local LLM server running qwen2.5:1.5b | Internal `11434` |
+| **Ollama (Optional)** | `docker-compose.yml` | Local LLM server running qwen2.5:7b | Internal `11434` |
 | **Adminer** | `docker-compose.yml` | PostgreSQL DB client UI | `127.0.0.1:9091` |
 | **MinIO Console** | `docker-compose.yml` | Object storage browser interface | Console `127.0.0.1:9092` (S3 API Internal `9000`) |
 | **RedisInsight** | `docker-compose.yml` | Redis key monitor console | `127.0.0.1:9093` |
