@@ -32,6 +32,7 @@ backend/
 ├── app/repositories/                   ← SQLAlchemy data access cho users, admin queries, analysis jobs/results
 ├── app/models/models.py                ← ORM models: Role, User, AnalysisJobModel, AnalysisResultModel
 ├── app/middlewares/dependencies.py     ← FastAPI dependencies xác thực JWT và kiểm tra quyền admin
+├── app/middlewares/in_flight_limit.py  ← Giới hạn số yêu cầu xử lý cùng lúc, phần dư xếp hàng chờ
 └── alembic/versions/                   ← Tập lệnh migration tự động khởi tạo cơ sở dữ liệu
     └── 0001_initial_schema.py          ← Tập lệnh hợp nhất khởi tạo đầy đủ Schema & Dữ liệu Seed ban đầu
 ```
@@ -96,6 +97,7 @@ Bảng trung gian liên kết 1-nhiều hoặc nhiều-nhiều giữa bảng `us
 
 ## Luồng xử lý nghiệp vụ (Runtime Flow)
 
+0. **Giới hạn số yêu cầu cùng lúc**: `InFlightLimitMiddleware` bọc ngoài cùng, cho tối đa `MAX_IN_FLIGHT_REQUESTS` yêu cầu (mặc định 15) chạy cùng lúc, phần dư chờ tới lượt. Mỗi yêu cầu giữ một kết nối cơ sở dữ liệu trong lúc chờ luồng xử lý, nên giá trị này không được lớn hơn số kết nối của SQLAlchemy (5 + 10), nếu không các luồng và các kết nối chờ lẫn nhau và API ngừng trả lời.
 1. **Xác thực yêu cầu**: Mọi yêu cầu tới API nghiệp vụ (trừ Đăng nhập/Đăng ký) đều phải gửi kèm JWT token qua Header `Authorization: Bearer <token>`. Dependency `get_current_user` trong `app/middlewares/dependencies.py` sẽ xác minh tính hợp lệ và truy xuất thông tin tài khoản đang thao tác qua `UserRepository`.
 2. **Gửi yêu cầu phân tích**:
    - **Âm thanh**: File âm thanh tải lên được đẩy vào MinIO với đường dẫn cô lập chứa ID người dùng (`uploads/{owner_id}/{filename}`). Backend ghi nhận một Job mới trạng thái `pending` trong Postgres (gán `owner_id = current_user.id`), đẩy tin nhắn công việc vào hàng đợi RabbitMQ (`analysis.jobs`), và trả về `job_id` lập tức.
