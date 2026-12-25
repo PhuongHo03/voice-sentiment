@@ -22,7 +22,7 @@
 │   │   ├── whisper_stt_client.py           ← FFmpeg audio normalization + faster-whisper inference
 │   │   └── speaker_diarization.py          ← Phân đoạn người nói qua WeSpeaker ONNX + NumPy K-Means
 │   ├── Dockerfile                          ← Cài đặt Python, FFmpeg, ONNX Runtime và các thư viện ASR
-│   └── requirements.txt                    ← Thư viện hỗ trợ: fastapi, faster-whisper, onnxruntime, kaldi-native-fbank
+│   └── requirements.txt                    ← Thư viện hỗ trợ: fastapi, faster-whisper (cần PyAV dưới 19), onnxruntime, kaldi-native-fbank
 │
 ├── llm-worker/
 │   ├── app/main.py                         ← Điểm chạy nền lắng nghe RabbitMQ

@@ -1,4 +1,4 @@
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 1440
+    max_in_flight_requests: int = Field(default=15, gt=0)  # keep at or below the database pool (5 + 10)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

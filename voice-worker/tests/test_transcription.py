@@ -189,3 +189,11 @@ def test_two_voices_with_only_short_turns_are_still_told_apart(client):
 
 def test_turns_too_short_to_judge_get_the_default(client):
     assert client._diarizer.diarize(np.zeros(100, dtype=np.float32), segments((0, 0.001), (0.002, 0.003))) == ["Speaker 0"] * 2
+
+
+def test_the_installed_pyav_can_decode_audio_for_faster_whisper():
+    """The scripted model above never decodes, so an incompatible PyAV would only show up in production."""
+    from faster_whisper import decode_audio
+
+    audio = decode_audio(io.BytesIO(wav_file(tone(0.5, 200))), sampling_rate=SAMPLE_RATE)
+    assert len(audio) == pytest.approx(SAMPLE_RATE * 0.5, abs=SAMPLE_RATE * 0.05)

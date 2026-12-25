@@ -73,6 +73,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-voice-audio}
       JWT_SECRET: ${JWT_SECRET}
       RABBITMQ_QUEUE_COUNT: ${RABBITMQ_QUEUE_COUNT:-1}
+      MAX_IN_FLIGHT_REQUESTS: ${MAX_IN_FLIGHT_REQUESTS:-15}
     restart: always
     expose:
       - "8000"
